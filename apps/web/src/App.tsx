@@ -1,414 +1,145 @@
-import { useState } from "react";
-import {
-  Check,
-  CheckCircle,
-  Code,
-  Copy,
-  Eye,
-  Gauge,
-  Play,
-  SlidersHorizontal,
-  Sparkle,
-  WarningCircle,
-} from "@phosphor-icons/react";
-import { PLAYGROUND_RULES, PRESETS } from "./presets";
-import { LiveComponentPreview, SmellGallery } from "./DemoFixtures";
+import { motion } from "motion/react";
+import { Check } from "@phosphor-icons/react";
+import { BeforeAfter } from "./components/BeforeAfter";
+import { BrandMark } from "./components/BrandMark";
+import { CopyCommand, INSTALL_CMD, useCopy } from "./components/CopyCommand";
+import { Compare } from "./sections/Compare";
+import { ConfigBuilder } from "./sections/ConfigBuilder";
+import { Playground } from "./sections/Playground";
+import type { BrandSlug } from "./brandPaths";
 
-interface LintApiResponse {
-  scores: Record<string, number>;
-  model: string;
-  latencyMs: number;
-  error?: string;
+const REPO_URL = "https://github.com/nikhilsheoran/design-sdk";
+
+const NAV_LINKS = [
+  { href: "#demo", label: "Demo" },
+  { href: "#compare", label: "Compare" },
+  { href: "#config", label: "Config" },
+];
+
+const WORKS_WITH: { slug: BrandSlug; name: string }[] = [
+  { slug: "claude", name: "Claude Code" },
+  { slug: "cursor", name: "Cursor" },
+  { slug: "openai", name: "OpenAI Codex" },
+  { slug: "vercel", name: "Vercel" },
+  { slug: "github", name: "GitHub" },
+  { slug: "typescript", name: "TypeScript SDK" },
+];
+
+function Logo() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      <rect width="22" height="22" rx="6" fill="#111110" />
+      <path d="M11 0h5a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6h-5z" fill="#3074fe" />
+      <rect x="10.25" y="4" width="1.5" height="14" rx=".75" fill="#fff" />
+    </svg>
+  );
 }
 
-const INSTALL_CMD = "npx designsdk init";
+function Nav() {
+  const { copied, copy } = useCopy(INSTALL_CMD);
+  return (
+    <header className="nav">
+      <div className="container nav-inner">
+        <a href="#top" className="brand">
+          <Logo />
+          <span>design-sdk</span>
+        </a>
 
-const BRAND_LOGOS = [
-  { name: "Claude", slug: "claude" },
-  { name: "Cursor", slug: "cursor" },
-  { name: "OpenAI", slug: "openai" },
-  { name: "Vercel", slug: "vercel" },
-  { name: "GitHub", slug: "github" },
-  { name: "TypeScript", slug: "typescript" },
-];
+        <nav className="nav-links" aria-label="Sections">
+          {NAV_LINKS.map((l) => (
+            <a key={l.href} href={l.href}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
 
-const VISUAL_BENCH = [
-  { name: "liquid/d1.3-ultra", f1: 100, meta: "436ms · $0.04/1k · 0 FP", primary: true },
-  { name: "typesafe-ai/jev-1.14", f1: 100, meta: "313ms · $0.05/1k · 0 FP", primary: false },
-  { name: "pplx-decider-v1.3", f1: 100, meta: "524ms · $0.02/1k · 0 FP", primary: false },
-  { name: "claude-haiku-5.5", f1: 100, meta: "2,430ms · $0.38/1k · 0 FP", primary: false },
-  { name: "impeccable (static)", f1: 29, meta: "62ms · $0 · missed 10/12", primary: false },
-];
+        <div className="nav-right">
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="icon-btn" aria-label="GitHub">
+            <BrandMark mark="github" label="GitHub" size={18} />
+          </a>
+          <motion.button
+            type="button"
+            className="btn-primary btn-sm"
+            onClick={copy}
+            whileTap={{ scale: 0.96 }}
+            title={`Copy ${INSTALL_CMD}`}
+          >
+            {copied && <Check size={13} weight="bold" />}
+            <span>{copied ? "Copied" : "Install"}</span>
+          </motion.button>
+        </div>
+      </div>
+    </header>
+  );
+}
 
-const SHORT_CONFIG = `import { defineConfig } from "designsdk";
+function Hero() {
+  return (
+    <section id="top" className="hero">
+      <div className="container">
+        <motion.div
+          className="hero-copy"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <h1>Stop coding agents from shipping AI slop.</h1>
+          <p className="lede">
+            Catches UI smells on every agent edit in about 400ms, even files written from shell or Python.
+          </p>
+          <div className="hero-actions">
+            <CopyCommand />
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="btn-secondary">
+              <BrandMark mark="github" label="GitHub" size={15} />
+              <span>View source</span>
+            </a>
+          </div>
+        </motion.div>
 
-export default defineConfig({
-  model: "liquid/d1.3-ultra",
-  rules: {
-    context_leakage: "error",
-    marketing_slop: "error",
-    eyebrow_tactical: "warn",
-    second_order_slop: "off",
-  },
-  brand: {
-    voice: "Plain, literal, concise.",
-    avoid: ["purple gradients", "emojis in buttons"],
-  },
-  custom: {
-    no_jargon: "Does this expose internal codes to users?",
-  },
-});`;
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <BeforeAfter />
+        </motion.div>
+
+        <div className="works-with">
+          <span className="muted-sm">Works with</span>
+          <ul>
+            {WORKS_WITH.map((b) => (
+              <li key={b.slug} className="works-icon" data-tip={b.name}>
+                <BrandMark mark={b.slug} label={b.name} size={19} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function App() {
-  const [copied, setCopied] = useState(false);
-  const [presetId, setPresetId] = useState(PRESETS[0].id);
-  const [code, setCode] = useState(PRESETS[0].code);
-  const [viewMode, setViewMode] = useState<"visual" | "code">("visual");
-  const [customRule, setCustomRule] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<LintApiResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  function copyInstall() {
-    navigator.clipboard?.writeText(INSTALL_CMD);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }
-
-  function selectPreset(id: string) {
-    const found = PRESETS.find((p) => p.id === id);
-    if (!found) return;
-    setPresetId(found.id);
-    setCode(found.code);
-    setResult(null);
-    setError(null);
-  }
-
-  async function runCheck() {
-    setLoading(true);
-    setError(null);
-    const rules = [...PLAYGROUND_RULES];
-    if (customRule.trim()) {
-      rules.push({
-        id: "custom_rule",
-        label: "custom_rule",
-        instructions: customRule.trim(),
-      });
-    }
-
-    try {
-      const res = await fetch("/api/lint", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code,
-          rules: rules.map((r) => ({ id: r.id, instructions: r.instructions })),
-        }),
-      });
-      const data: LintApiResponse = await res.json();
-      if (!res.ok) setError(data.error || `Error ${res.status}`);
-      else setResult(data);
-    } catch (err: any) {
-      setError(err?.message || "Network error");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const activeRuleIds = [
-    ...PLAYGROUND_RULES.map((r) => r.id),
-    ...(customRule.trim() ? ["custom_rule"] : []),
-  ];
-
-  const flaggedCount = result
-    ? activeRuleIds.filter((id) => (result.scores[id] ?? 0) >= 0.65).length
-    : 0;
-
   return (
-    <div className="shell">
-      <header className="nav">
-        <div className="pad nav-inner">
-          <a href="#" className="brand">
-            <span className="brand-icon" aria-hidden="true">
-              <Sparkle size={14} weight="fill" />
-            </span>
-            <span>design-sdk</span>
-          </a>
-
-          <nav className="nav-pills">
-            <a href="#playground" className="nav-pill">
-              Playground
-            </a>
-            <a href="#gallery" className="nav-pill">
-              Checks
-            </a>
-            <a href="#bench" className="nav-pill">
-              Bench
-            </a>
-            <a href="#config" className="nav-pill">
-              Config
-            </a>
-          </nav>
-
-          <div className="nav-right">
-            <a
-              href="https://github.com/nikhilsheoran/design-sdk"
-              target="_blank"
-              rel="noreferrer"
-              className="icon-btn"
-              aria-label="GitHub"
-            >
-              <img
-                src="https://cdn.simpleicons.org/github/111110"
-                alt="GitHub"
-                width={17}
-                height={17}
-              />
-            </a>
-            <button type="button" className="pill-cta" onClick={copyInstall}>
-              {copied ? <Check size={14} weight="bold" /> : <Copy size={14} />}
-              <span>{copied ? "Copied" : "Install"}</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
+    <>
+      <Nav />
       <main>
-        <section id="playground" className="hero pad">
-          <div className="hero-top">
-            <h1>
-              Agents ship UI slop.{" "}
-              <span className="muted-line">Catch it in 400ms.</span>
-            </h1>
-
-            <div className="hero-actions">
-              <div className="cmd-pill">
-                <span>$ {INSTALL_CMD}</span>
-                <button
-                  type="button"
-                  className="cmd-copy"
-                  onClick={copyInstall}
-                >
-                  {copied ? <Check size={13} /> : <Copy size={13} />}
-                  <span>{copied ? "Copied" : "Copy"}</span>
-                </button>
-              </div>
-              <div className="logos-row" aria-label="Works with">
-                {BRAND_LOGOS.map((b) => (
-                  <span key={b.slug} className="logo-chip" title={b.name}>
-                    <img
-                      src={`https://cdn.simpleicons.org/${b.slug}/111110`}
-                      alt={b.name}
-                      width={16}
-                      height={16}
-                    />
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="dark-stage">
-            <div className="stage-bar">
-              <div className="tab-group">
-                {PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={`dark-tab ${presetId === p.id ? "active" : ""}`}
-                    onClick={() => selectPreset(p.id)}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="tab-group">
-                <button
-                  type="button"
-                  className="pill-dark"
-                  onClick={() =>
-                    setViewMode(viewMode === "visual" ? "code" : "visual")
-                  }
-                >
-                  {viewMode === "visual" ? (
-                    <>
-                      <Code size={14} />
-                      <span>TSX</span>
-                    </>
-                  ) : (
-                    <>
-                      <Eye size={14} />
-                      <span>Preview</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className="pill-cta"
-                  style={{ height: 34 }}
-                  onClick={runCheck}
-                  disabled={loading}
-                >
-                  <Play size={13} weight="fill" />
-                  <span>{loading ? "Checking" : "Run"}</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="stage-body">
-              <div className="stage-left">
-                {viewMode === "visual" ? (
-                  <div className="preview-canvas">
-                    <LiveComponentPreview presetId={presetId} />
-                  </div>
-                ) : (
-                  <textarea
-                    className="dark-textarea"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    spellCheck={false}
-                    aria-label="TSX code"
-                  />
-                )}
-
-                <div className="custom-bar">
-                  <SlidersHorizontal size={14} color="#71717a" />
-                  <input
-                    value={customRule}
-                    onChange={(e) => setCustomRule(e.target.value)}
-                    placeholder="Add any custom rule prompt..."
-                  />
-                </div>
-              </div>
-
-              <div className="stage-right">
-                <div className="scores-head">
-                  <span>
-                    {result ? `${result.latencyMs}ms · ${result.model}` : "Decision scores"}
-                  </span>
-                  {result && (
-                    <span
-                      className={`status-tag ${flaggedCount > 0 ? "err" : "ok"}`}
-                    >
-                      {flaggedCount > 0 ? (
-                        <WarningCircle size={13} weight="fill" />
-                      ) : (
-                        <CheckCircle size={13} weight="fill" />
-                      )}
-                      {flaggedCount > 0 ? `${flaggedCount} flagged` : "Clean"}
-                    </span>
-                  )}
-                </div>
-
-                {error && (
-                  <p style={{ fontSize: 12, color: "#f87171" }}>{error}</p>
-                )}
-
-                {activeRuleIds.map((id) => {
-                  const score = result?.scores?.[id] ?? 0;
-                  const flagged = score >= 0.65;
-                  return (
-                    <div key={id} className="meter-row">
-                      <div>
-                        <div className="meter-name">{id}</div>
-                        <div className="meter-track">
-                          <div
-                            className="meter-fill"
-                            style={{
-                              width: `${Math.round(score * 100)}%`,
-                              background: flagged
-                                ? "var(--danger)"
-                                : "var(--accent)",
-                            }}
-                          />
-                        </div>
-                      </div>
-                      <span
-                        className="meter-val"
-                        style={{
-                          color: flagged ? "#f87171" : "#a1a1aa",
-                        }}
-                      >
-                        {result ? score.toFixed(2) : "—"}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <div className="hatch" />
-
-        <section id="gallery" className="gallery-section pad">
-          <SmellGallery />
-        </section>
-
-        <div className="hatch" />
-
-        <section id="bench" className="bottom-grid pad">
-          <div className="panel">
-            <div className="panel-head">
-              <h2>
-                <Gauge size={16} />
-                Benchmark
-              </h2>
-              <span className="panel-meta">20 TSX fixtures</span>
-            </div>
-
-            <div className="bench-list">
-              {VISUAL_BENCH.map((b) => (
-                <div key={b.name} className="bench-item">
-                  <div className="bench-top">
-                    <span className="bench-name">{b.name}</span>
-                    <span className="bench-stats">{b.meta}</span>
-                  </div>
-                  <div className="bench-bar">
-                    <div
-                      className="bench-fill"
-                      style={{
-                        width: `${b.f1}%`,
-                        background: b.primary ? "var(--accent)" : "#a1a1aa",
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div id="config" className="panel">
-            <div className="panel-head">
-              <h2>
-                <SlidersHorizontal size={16} />
-                design.config.ts
-              </h2>
-              <span className="panel-meta">Editable prompts</span>
-            </div>
-
-            <pre className="config-pre">{SHORT_CONFIG}</pre>
-
-            <p className="config-note">
-              Free hosted tier (150/day, zero storage). Set{" "}
-              <code>AI_GATEWAY_API_KEY</code> to go direct, or{" "}
-              <code>--static-only</code> offline.
-            </p>
-          </div>
-        </section>
+        <Hero />
+        <div className="container">
+          <Playground />
+          <Compare />
+          <ConfigBuilder />
+        </div>
       </main>
-
-      <footer className="pad footer">
-        <span>design-sdk · MIT</span>
-        <a
-          href="https://github.com/nikhilsheoran/design-sdk"
-          target="_blank"
-          rel="noreferrer"
-        >
-          github.com/nikhilsheoran/design-sdk
-        </a>
+      <footer className="footer">
+        <div className="container footer-inner">
+          <span>design-sdk · MIT</span>
+          <a href={REPO_URL} target="_blank" rel="noreferrer">
+            <BrandMark mark="github" label="GitHub" size={15} />
+            <span>GitHub</span>
+          </a>
+        </div>
       </footer>
-    </div>
+    </>
   );
 }
