@@ -1,0 +1,13 @@
+{
+  "name": "design-sdk-monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:sdk": "bun --cwd packages/designsdk run build",
+    "build:web": "bun --cwd apps/web run build",
+    "build": "bun run build:sdk && bun run build:web"
+  }
+}

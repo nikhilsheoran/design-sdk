@@ -1,0 +1,40 @@
+{
+  "name": "designsdk",
+  "version": "0.1.0",
+  "description": "The design and brand layer for coding agents. Sub-500ms decision-model UI linter and TypeScript SDK.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://design-sdk.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nikhilsheoran/design-sdk"
+  },
+  "bin": {
+    "designsdk": "./dist/cli.js",
+    "design-sdk": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "bun build src/index.ts --outdir dist --target node --format esm --minify && bun build src/cli.ts --outdir dist --target node --format esm --minify && bunx tsc -p tsconfig.json --emitDeclarationOnly",
+    "typecheck": "bunx tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}
