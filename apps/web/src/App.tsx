@@ -1,10 +1,18 @@
 import { useState } from "react";
 import {
-  BENCHMARK_ROWS,
-  CONFIG_SNIPPET,
-  PLAYGROUND_RULES,
-  PRESETS,
-} from "./presets";
+  Check,
+  CheckCircle,
+  Code,
+  Copy,
+  Eye,
+  Gauge,
+  Play,
+  SlidersHorizontal,
+  Sparkle,
+  WarningCircle,
+} from "@phosphor-icons/react";
+import { PLAYGROUND_RULES, PRESETS } from "./presets";
+import { LiveComponentPreview, SmellGallery } from "./DemoFixtures";
 
 interface LintApiResponse {
   scores: Record<string, number>;
@@ -15,10 +23,47 @@ interface LintApiResponse {
 
 const INSTALL_CMD = "npx designsdk init";
 
+const BRAND_LOGOS = [
+  { name: "Claude", slug: "claude" },
+  { name: "Cursor", slug: "cursor" },
+  { name: "OpenAI", slug: "openai" },
+  { name: "Vercel", slug: "vercel" },
+  { name: "GitHub", slug: "github" },
+  { name: "TypeScript", slug: "typescript" },
+];
+
+const VISUAL_BENCH = [
+  { name: "liquid/d1.3-ultra", f1: 100, meta: "436ms · $0.04/1k · 0 FP", primary: true },
+  { name: "typesafe-ai/jev-1.14", f1: 100, meta: "313ms · $0.05/1k · 0 FP", primary: false },
+  { name: "pplx-decider-v1.3", f1: 100, meta: "524ms · $0.02/1k · 0 FP", primary: false },
+  { name: "claude-haiku-5.5", f1: 100, meta: "2,430ms · $0.38/1k · 0 FP", primary: false },
+  { name: "impeccable (static)", f1: 29, meta: "62ms · $0 · missed 10/12", primary: false },
+];
+
+const SHORT_CONFIG = `import { defineConfig } from "designsdk";
+
+export default defineConfig({
+  model: "liquid/d1.3-ultra",
+  rules: {
+    context_leakage: "error",
+    marketing_slop: "error",
+    eyebrow_tactical: "warn",
+    second_order_slop: "off",
+  },
+  brand: {
+    voice: "Plain, literal, concise.",
+    avoid: ["purple gradients", "emojis in buttons"],
+  },
+  custom: {
+    no_jargon: "Does this expose internal codes to users?",
+  },
+});`;
+
 export function App() {
   const [copied, setCopied] = useState(false);
   const [presetId, setPresetId] = useState(PRESETS[0].id);
   const [code, setCode] = useState(PRESETS[0].code);
+  const [viewMode, setViewMode] = useState<"visual" | "code">("visual");
   const [customRule, setCustomRule] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<LintApiResponse | null>(null);
@@ -27,7 +72,7 @@ export function App() {
   function copyInstall() {
     navigator.clipboard?.writeText(INSTALL_CMD);
     setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    setTimeout(() => setCopied(false), 1500);
   }
 
   function selectPreset(id: string) {
@@ -39,7 +84,7 @@ export function App() {
     setError(null);
   }
 
-  async function runPlayground() {
+  async function runCheck() {
     setLoading(true);
     setError(null);
     const rules = [...PLAYGROUND_RULES];
@@ -61,11 +106,8 @@ export function App() {
         }),
       });
       const data: LintApiResponse = await res.json();
-      if (!res.ok) {
-        setError(data.error || `Request failed (${res.status})`);
-      } else {
-        setResult(data);
-      }
+      if (!res.ok) setError(data.error || `Error ${res.status}`);
+      else setResult(data);
     } catch (err: any) {
       setError(err?.message || "Network error");
     } finally {
@@ -83,275 +125,282 @@ export function App() {
     : 0;
 
   return (
-    <div className="page">
+    <div className="shell">
       <header className="nav">
-        <div className="container nav-inner">
+        <div className="pad nav-inner">
           <a href="#" className="brand">
-            <span className="brand-mark" aria-hidden="true" />
+            <span className="brand-icon" aria-hidden="true">
+              <Sparkle size={14} weight="fill" />
+            </span>
             <span>design-sdk</span>
           </a>
-          <nav className="nav-links">
-            <a href="#how">How it works</a>
-            <a href="#config">Rules</a>
-            <a href="#benchmark">Benchmark</a>
+
+          <nav className="nav-pills">
+            <a href="#playground" className="nav-pill">
+              Playground
+            </a>
+            <a href="#gallery" className="nav-pill">
+              Checks
+            </a>
+            <a href="#bench" className="nav-pill">
+              Bench
+            </a>
+            <a href="#config" className="nav-pill">
+              Config
+            </a>
+          </nav>
+
+          <div className="nav-right">
             <a
               href="https://github.com/nikhilsheoran/design-sdk"
               target="_blank"
               rel="noreferrer"
+              className="icon-btn"
+              aria-label="GitHub"
             >
-              GitHub
+              <img
+                src="https://cdn.simpleicons.org/github/111110"
+                alt="GitHub"
+                width={17}
+                height={17}
+              />
             </a>
-          </nav>
+            <button type="button" className="pill-cta" onClick={copyInstall}>
+              {copied ? <Check size={14} weight="bold" /> : <Copy size={14} />}
+              <span>{copied ? "Copied" : "Install"}</span>
+            </button>
+          </div>
         </div>
       </header>
 
       <main>
-        <section className="hero">
-          <div className="container">
-            <h1>The design layer for coding agents.</h1>
-            <p className="hero-sub">
-              A 400ms decision-model linter and TypeScript SDK that catches AI
-              UI smells on every file edit — including shell and Python scripts.
-            </p>
+        <section id="playground" className="hero pad">
+          <div className="hero-top">
+            <h1>
+              Agents ship UI slop.{" "}
+              <span className="muted-line">Catch it in 400ms.</span>
+            </h1>
 
-            <div className="install-row">
-              <div className="cmd-box">
-                <span className="cmd-prefix">$</span>
-                <span>{INSTALL_CMD}</span>
+            <div className="hero-actions">
+              <div className="cmd-pill">
+                <span>$ {INSTALL_CMD}</span>
                 <button
                   type="button"
-                  className="copy-btn"
+                  className="cmd-copy"
                   onClick={copyInstall}
                 >
-                  {copied ? "Copied" : "Copy"}
+                  {copied ? <Check size={13} /> : <Copy size={13} />}
+                  <span>{copied ? "Copied" : "Copy"}</span>
                 </button>
               </div>
-              <a
-                href="https://github.com/nikhilsheoran/design-sdk"
-                target="_blank"
-                rel="noreferrer"
-                className="btn-secondary"
-              >
-                View source
-              </a>
+              <div className="logos-row" aria-label="Works with">
+                {BRAND_LOGOS.map((b) => (
+                  <span key={b.slug} className="logo-chip" title={b.name}>
+                    <img
+                      src={`https://cdn.simpleicons.org/${b.slug}/111110`}
+                      alt={b.name}
+                      width={16}
+                      height={16}
+                    />
+                  </span>
+                ))}
+              </div>
             </div>
+          </div>
 
-            <div className="playground">
-              <div className="pg-bar">
-                <div className="pg-tabs">
-                  {PRESETS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className={`pg-tab ${presetId === p.id ? "active" : ""}`}
-                      onClick={() => selectPreset(p.id)}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
+          <div className="dark-stage">
+            <div className="stage-bar">
+              <div className="tab-group">
+                {PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`dark-tab ${presetId === p.id ? "active" : ""}`}
+                    onClick={() => selectPreset(p.id)}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="tab-group">
                 <button
                   type="button"
-                  className="btn-primary"
-                  style={{ height: 34, padding: "0 14px", fontSize: 13 }}
-                  onClick={runPlayground}
+                  className="pill-dark"
+                  onClick={() =>
+                    setViewMode(viewMode === "visual" ? "code" : "visual")
+                  }
+                >
+                  {viewMode === "visual" ? (
+                    <>
+                      <Code size={14} />
+                      <span>TSX</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye size={14} />
+                      <span>Preview</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="pill-cta"
+                  style={{ height: 34 }}
+                  onClick={runCheck}
                   disabled={loading}
                 >
-                  {loading ? "Checking..." : "Run check"}
+                  <Play size={13} weight="fill" />
+                  <span>{loading ? "Checking" : "Run"}</span>
                 </button>
               </div>
+            </div>
 
-              <div className="pg-grid">
-                <div className="pg-editor-pane">
+            <div className="stage-body">
+              <div className="stage-left">
+                {viewMode === "visual" ? (
+                  <div className="preview-canvas">
+                    <LiveComponentPreview presetId={presetId} />
+                  </div>
+                ) : (
                   <textarea
-                    className="pg-textarea"
+                    className="dark-textarea"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     spellCheck={false}
-                    aria-label="Component code"
+                    aria-label="TSX code"
                   />
-                  <div className="pg-custom-row">
-                    <span className="pg-custom-label">Custom rule</span>
-                    <input
-                      className="pg-custom-input"
-                      value={customRule}
-                      onChange={(e) => setCustomRule(e.target.value)}
-                      placeholder="e.g. Does this copy use exclamation marks?"
+                )}
+
+                <div className="custom-bar">
+                  <SlidersHorizontal size={14} color="#71717a" />
+                  <input
+                    value={customRule}
+                    onChange={(e) => setCustomRule(e.target.value)}
+                    placeholder="Add any custom rule prompt..."
+                  />
+                </div>
+              </div>
+
+              <div className="stage-right">
+                <div className="scores-head">
+                  <span>
+                    {result ? `${result.latencyMs}ms · ${result.model}` : "Decision scores"}
+                  </span>
+                  {result && (
+                    <span
+                      className={`status-tag ${flaggedCount > 0 ? "err" : "ok"}`}
+                    >
+                      {flaggedCount > 0 ? (
+                        <WarningCircle size={13} weight="fill" />
+                      ) : (
+                        <CheckCircle size={13} weight="fill" />
+                      )}
+                      {flaggedCount > 0 ? `${flaggedCount} flagged` : "Clean"}
+                    </span>
+                  )}
+                </div>
+
+                {error && (
+                  <p style={{ fontSize: 12, color: "#f87171" }}>{error}</p>
+                )}
+
+                {activeRuleIds.map((id) => {
+                  const score = result?.scores?.[id] ?? 0;
+                  const flagged = score >= 0.65;
+                  return (
+                    <div key={id} className="meter-row">
+                      <div>
+                        <div className="meter-name">{id}</div>
+                        <div className="meter-track">
+                          <div
+                            className="meter-fill"
+                            style={{
+                              width: `${Math.round(score * 100)}%`,
+                              background: flagged
+                                ? "var(--danger)"
+                                : "var(--accent)",
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <span
+                        className="meter-val"
+                        style={{
+                          color: flagged ? "#f87171" : "#a1a1aa",
+                        }}
+                      >
+                        {result ? score.toFixed(2) : "—"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="hatch" />
+
+        <section id="gallery" className="gallery-section pad">
+          <SmellGallery />
+        </section>
+
+        <div className="hatch" />
+
+        <section id="bench" className="bottom-grid pad">
+          <div className="panel">
+            <div className="panel-head">
+              <h2>
+                <Gauge size={16} />
+                Benchmark
+              </h2>
+              <span className="panel-meta">20 TSX fixtures</span>
+            </div>
+
+            <div className="bench-list">
+              {VISUAL_BENCH.map((b) => (
+                <div key={b.name} className="bench-item">
+                  <div className="bench-top">
+                    <span className="bench-name">{b.name}</span>
+                    <span className="bench-stats">{b.meta}</span>
+                  </div>
+                  <div className="bench-bar">
+                    <div
+                      className="bench-fill"
+                      style={{
+                        width: `${b.f1}%`,
+                        background: b.primary ? "var(--accent)" : "#a1a1aa",
+                      }}
                     />
                   </div>
                 </div>
-
-                <div className="pg-results-pane">
-                  <div className="pg-results-head">
-                    <span>
-                      {result
-                        ? `${result.model} · ${result.latencyMs}ms`
-                        : "Calibrated probabilities"}
-                    </span>
-                    {result && (
-                      <span
-                        className={`pill ${flaggedCount > 0 ? "pill-err" : "pill-ok"}`}
-                      >
-                        {flaggedCount > 0
-                          ? `${flaggedCount} flagged`
-                          : "Clean"}
-                      </span>
-                    )}
-                  </div>
-
-                  {error && (
-                    <p style={{ fontSize: 13, color: "var(--danger)" }}>
-                      {error}
-                    </p>
-                  )}
-
-                  {activeRuleIds.map((id) => {
-                    const score = result?.scores?.[id] ?? 0;
-                    const flagged = score >= 0.65;
-                    return (
-                      <div key={id} className="score-row">
-                        <div>
-                          <div className="score-label">
-                            <span>{id}</span>
-                          </div>
-                          <div className="score-bar-track">
-                            <div
-                              className="score-bar-fill"
-                              style={{
-                                width: `${Math.round(score * 100)}%`,
-                                background: flagged
-                                  ? "var(--danger)"
-                                  : "var(--ink)",
-                              }}
-                            />
-                          </div>
-                        </div>
-                        <span
-                          className="score-num"
-                          style={{
-                            color: flagged ? "var(--danger)" : "var(--muted)",
-                          }}
-                        >
-                          {result ? score.toFixed(2) : "—"}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              ))}
             </div>
           </div>
-        </section>
 
-        <section id="how" className="section">
-          <div className="container">
-            <h2>Built for how agents actually edit code</h2>
-            <p className="section-lead">
-              Static CSS linters miss copy leakage and marketing clichés. Chat
-              LLMs are too slow for every edit. Decision models sit in between.
-            </p>
-            <div className="three-col">
-              <div className="cell">
-                <h3>Tier 0 local checks</h3>
-                <p>
-                  Mechanical smells (aurora blur blobs, emojis in buttons,
-                  static pulsing badges) fail locally in under 2ms with zero
-                  network calls.
-                </p>
-              </div>
-              <div className="cell">
-                <h3>Single-pass decision model</h3>
-                <p>
-                  All semantic and brand rules run in one forward pass (~400ms),
-                  returning calibrated 0–1 probabilities with zero text
-                  generation overhead.
-                </p>
-              </div>
-              <div className="cell">
-                <h3>Catches Python &amp; shell edits</h3>
-                <p>
-                  Hooks run on Edit, Write, and Bash, hashing git-dirty UI files
-                  so edits from python3 or sed still trigger immediately.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="config" className="section">
-          <div className="container">
-            <h2>Every rule is just a prompt you can tune</h2>
-            <p className="section-lead">
-              Turn built-in rules to error, warn, or off, adjust probability
-              thresholds, or add your own brand voice and domain context in one
-              file.
-            </p>
-            <pre className="code-block">{CONFIG_SNIPPET}</pre>
-          </div>
-        </section>
-
-        <section id="benchmark" className="section">
-          <div className="container">
-            <h2>Benchmark</h2>
-            <p className="section-lead">
-              20 TSX fixtures: 12 real AI UI smell cases and 8 clean traps
-              (conditional syncing pulse, Postgres CLI docs, literary serif,
-              flat purple brand button).
-            </p>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Approach</th>
-                    <th>File F1</th>
-                    <th>False positives</th>
-                    <th>Smell F1</th>
-                    <th>p50 latency</th>
-                    <th>Cost / 1k checks</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {BENCHMARK_ROWS.map((row) => (
-                    <tr
-                      key={row.name}
-                      className={row.highlight ? "highlight" : undefined}
-                    >
-                      <td className="mono">{row.name}</td>
-                      <td>{row.fileF1}</td>
-                      <td>{row.fp}</td>
-                      <td>{row.smellF1}</td>
-                      <td>{row.p50}</td>
-                      <td>{row.cost}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div id="config" className="panel">
+            <div className="panel-head">
+              <h2>
+                <SlidersHorizontal size={16} />
+                design.config.ts
+              </h2>
+              <span className="panel-meta">Editable prompts</span>
             </div>
 
-            <div className="two-col">
-              <div className="plain-block">
-                <h3>Free hosted tier, zero setup</h3>
-                <p>
-                  Works immediately after <code>npx designsdk init</code> with
-                  up to 150 checks/day per IP. Only the changed UI diff is sent;
-                  nothing is stored or used for training.
-                </p>
-              </div>
-              <div className="plain-block">
-                <h3>Bring your own key or run offline</h3>
-                <p>
-                  Set <code>AI_GATEWAY_API_KEY</code> to call any decision model
-                  directly with zero proxy hop, or pass{" "}
-                  <code>--static-only</code> to run 100% offline.
-                </p>
-              </div>
-            </div>
+            <pre className="config-pre">{SHORT_CONFIG}</pre>
+
+            <p className="config-note">
+              Free hosted tier (150/day, zero storage). Set{" "}
+              <code>AI_GATEWAY_API_KEY</code> to go direct, or{" "}
+              <code>--static-only</code> offline.
+            </p>
           </div>
         </section>
       </main>
 
-      <footer className="container footer">
-        <span>design-sdk — MIT License</span>
+      <footer className="pad footer">
+        <span>design-sdk · MIT</span>
         <a
           href="https://github.com/nikhilsheoran/design-sdk"
           target="_blank"
