@@ -9,7 +9,7 @@ import {
 import { runStaticChecks } from "./static.js";
 
 export const DEFAULT_MODEL = "liquid/d1.3-ultra";
-export const DEFAULT_ENDPOINT = "https://design-sdk.vercel.app/api/lint";
+export const DEFAULT_ENDPOINT = "https://design-sdk-gamma.vercel.app/api/lint";
 const GATEWAY_DECISIONS_URL = "https://ai-gateway.vercel.sh/v1/decisions";
 
 export interface LintIssue {
