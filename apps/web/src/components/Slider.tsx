@@ -70,13 +70,13 @@ export function Slider() {
         <span className="corner l">Before</span>
         <span className="corner r">After</span>
       </div>
-      <div className="slider-foot">
+      <p className="slider-foot small">
         <span className="pill mono">
           <i className="dot err" />
-          {s.caught.join(" · ")}
-          <span className="muted">{s.latencyMs}ms</span>
+          Caught: {s.caught.join(", ")} · {s.latencyMs}ms
         </span>
-      </div>
+        <span className="muted">{s.why}</span>
+      </p>
     </div>
   );
 }

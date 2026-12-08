@@ -77,7 +77,7 @@ export function App() {
         <section className="hero">
           <div>
             <h1>Catch AI UI slop in 400ms.</h1>
-            <p className="lede">Runs on every agent edit, including shell and Python scripts.</p>
+            <p className="lede">A hook that checks every agent edit. Shell and Python scripts too.</p>
             <div className="row">
               <CopyPromptButton label="Copy prompt for agent" />
               <InstallLink />
@@ -98,10 +98,25 @@ export function App() {
         <section>
           <Bench />
           <p className="muted small note">
-            Free hosted tier (150/day, zero storage). Set <code>AI_GATEWAY_API_KEY</code> to go direct, or{" "}
-            <code>--static-only</code> offline.
+            Free hosted tier: 150 checks a day, nothing stored. Bring your own <code>AI_GATEWAY_API_KEY</code> to go
+            direct, or run <code>--static-only</code> offline.
           </p>
         </section>
+
+        <aside className="memo">
+          <h2>Is this life-changing? No.</h2>
+          <ul>
+            <li>You&apos;re still limited by whatever coding model you&apos;re using.</li>
+            <li>
+              It&apos;s just a better mechanism than writing meticulous prompts every time or stuffing rules into a skill
+              file or <code>CLAUDE.md</code>. Those drift as the context window grows, and nothing scores what got written.
+            </li>
+            <li>
+              It catches the obvious AI tells on every edit, so you stop burning mental bandwidth policing copy, fake badges
+              and borders yourself.
+            </li>
+          </ul>
+        </aside>
       </main>
 
       <footer className="wrap foot">
