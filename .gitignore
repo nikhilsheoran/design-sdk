@@ -3,6 +3,7 @@ node_modules/
 .env.local
 .vercel/
 .design-sdk/
+.playwright-mcp/
 dist/
 *.log
 .DS_Store
