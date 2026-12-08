@@ -1,66 +1,17 @@
-// design-sdk-disable-file: intentional UI smell examples rendered in the hero slider and compare section
+// design-sdk-disable-file: intentional UI smell examples rendered in the hero slider
 import type { CSSProperties, ReactNode } from "react";
-import { motion } from "motion/react";
 
-/* ------------------------------------------------------------------ */
-/* Scan timing — shared with the hero scan line                        */
-/* ------------------------------------------------------------------ */
-
-export const SCAN_DELAY = 0.25;
-export const SCAN_DURATION = 1.25;
-
-/** Outlines an element and pops a rule tag once the scan line passes it. */
-function SmellMark({
-  rule,
-  score,
-  at,
-  children,
-  block = false,
-  dark = false,
-}: {
-  rule: string;
-  score: number;
-  /** Vertical position (0–1) of the element inside the scenario, drives reveal timing. */
-  at: number;
-  children: ReactNode;
-  block?: boolean;
-  dark?: boolean;
-}) {
-  const delay = SCAN_DELAY + at * SCAN_DURATION;
+/** Thin red outline around the part of a "before" fixture that got flagged. */
+function SmellMark({ children, block = false }: { children: ReactNode; block?: boolean }) {
   return (
     <div className="smell" style={{ display: block ? "block" : "inline-block" }}>
       {children}
-      <motion.span
-        className={`smell-box ${dark ? "on-dark" : ""}`}
-        initial={{ opacity: 0, scale: 1.06 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay, duration: 0.22, ease: "easeOut" }}
-        aria-hidden="true"
-      />
-      <motion.span
-        className="smell-tag"
-        initial={{ opacity: 0, y: 6, scale: 0.85 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ delay: delay + 0.06, type: "spring", stiffness: 520, damping: 26 }}
-      >
-        <span className="smell-rule">{rule}</span>
-        <span className="smell-score">{score.toFixed(2)}</span>
-      </motion.span>
     </div>
   );
 }
 
 function PulseDot({ color, size = 7 }: { color: string; size?: number }) {
-  return (
-    <span style={{ position: "relative", width: size, height: size, display: "inline-block", flexShrink: 0 }}>
-      <motion.span
-        style={{ position: "absolute", inset: 0, borderRadius: 99, background: color }}
-        animate={{ scale: [1, 2.4], opacity: [0.55, 0] }}
-        transition={{ duration: 1.3, repeat: Infinity, ease: "easeOut" }}
-      />
-      <span style={{ position: "absolute", inset: 0, borderRadius: 99, background: color }} />
-    </span>
-  );
+  return <span className="pulse" style={{ width: size, height: size, background: color }} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -71,9 +22,8 @@ const card: CSSProperties = {
   width: "100%",
   background: "#fff",
   border: "1px solid #e7e7e4",
-  borderRadius: 14,
-  padding: 22,
-  boxShadow: "0 1px 2px rgba(17,17,16,0.04), 0 12px 32px -12px rgba(17,17,16,0.12)",
+  borderRadius: 8,
+  padding: 20,
   color: "#111110",
   textAlign: "left",
 };
@@ -137,7 +87,7 @@ function BillingBefore() {
   return (
     <div style={card}>
       <div style={{ fontSize: 15, fontWeight: 600 }}>Update payment method</div>
-      <SmellMark rule="context_leakage" score={0.99} at={0.3} block>
+      <SmellMark block>
         <p style={{ fontSize: 12.5, color: "#71717a", marginTop: 18, lineHeight: 1.5 }}>
           Synced via our background WebSocket worker with optimistic cache invalidation. Connected to
           live Stripe API (real services, no mocks).
@@ -145,7 +95,7 @@ function BillingBefore() {
       </SmellMark>
       <CardFields />
       <div style={{ marginTop: 22 }}>
-        <SmellMark rule="marketing_slop" score={0.97} at={0.88}>
+        <SmellMark>
           <div
             style={{
               height: 34,
@@ -192,8 +142,8 @@ function BillingAfter() {
 
 const heroFrame: CSSProperties = {
   width: "100%",
-  minHeight: 300,
-  borderRadius: 14,
+  minHeight: 280,
+  borderRadius: 8,
   padding: "34px 26px",
   position: "relative",
   overflow: "visible",
@@ -207,7 +157,7 @@ const heroFrame: CSSProperties = {
 function HeroBefore() {
   return (
     <div style={{ ...heroFrame, background: "#0b0b1a", color: "#fff" }}>
-      <div style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: 14, pointerEvents: "none" }}>
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: 8, pointerEvents: "none" }}>
         <div
           style={{
             position: "absolute",
@@ -223,13 +173,13 @@ function HeroBefore() {
           }}
         />
       </div>
-      <SmellMark rule="eyebrow_tactical" score={0.96} at={0.15} dark>
+      <SmellMark>
         <span
           style={{
             display: "inline-flex",
             alignItems: "center",
             gap: 8,
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--mono)",
             fontSize: 10,
             letterSpacing: "0.16em",
             color: "#a5b4fc",
@@ -241,7 +191,7 @@ function HeroBefore() {
         </span>
       </SmellMark>
       <div style={{ marginTop: 34 }}>
-        <SmellMark rule="purple_aurora" score={0.99} at={0.42} dark>
+        <SmellMark>
           <div
             style={{
               fontSize: 26,
@@ -260,7 +210,7 @@ function HeroBefore() {
         </SmellMark>
       </div>
       <div style={{ marginTop: 30 }}>
-        <SmellMark rule="marketing_slop" score={1.0} at={0.66} dark>
+        <SmellMark>
           <p style={{ fontSize: 13, color: "#94a3b8", maxWidth: 280, lineHeight: 1.5, position: "relative" }}>
             It&apos;s not just a workspace — it&apos;s a paradigm shift to elevate your team.
           </p>
@@ -314,7 +264,7 @@ function SyncBefore() {
     <div style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
         <span style={{ fontSize: 15, fontWeight: 600 }}>Project files</span>
-        <SmellMark rule="fake_telemetry" score={0.98} at={0.12}>
+        <SmellMark>
           <span
             style={{
               display: "inline-flex",
@@ -339,7 +289,7 @@ function SyncBefore() {
         <FileRow name="brand-kit.zip" size="18 MB" />
         <FileRow name="meeting-notes.md" size="4 KB" last />
       </div>
-      <SmellMark rule="context_leakage" score={0.93} at={0.9} block>
+      <SmellMark block>
         <div style={{ marginTop: 20, fontSize: 11.5, color: "#a1a1aa" }}>
           Powered by CRDT sync engine v2 (Yjs + Redis pub/sub)
         </div>
@@ -378,67 +328,14 @@ function SyncAfter() {
 export interface HeroScenario {
   id: string;
   label: string;
-  smells: number;
+  caught: string[];
   latencyMs: number;
   Before: () => ReactNode;
   After: () => ReactNode;
 }
 
 export const HERO_SCENARIOS: HeroScenario[] = [
-  { id: "billing", label: "Billing Modal", smells: 2, latencyMs: 412, Before: BillingBefore, After: BillingAfter },
-  { id: "hero", label: "SaaS Hero", smells: 3, latencyMs: 436, Before: HeroBefore, After: HeroAfter },
-  { id: "sync", label: "Sync Status", smells: 2, latencyMs: 398, Before: SyncBefore, After: SyncAfter },
+  { id: "billing", label: "Billing Modal", caught: ["context_leakage", "marketing_slop"], latencyMs: 412, Before: BillingBefore, After: BillingAfter },
+  { id: "hero", label: "SaaS Hero", caught: ["eyebrow_tactical", "purple_aurora", "marketing_slop"], latencyMs: 436, Before: HeroBefore, After: HeroAfter },
+  { id: "sync", label: "Sync Status", caught: ["fake_telemetry", "context_leakage"], latencyMs: 398, Before: SyncBefore, After: SyncAfter },
 ];
-
-/* ------------------------------------------------------------------ */
-/* Compare — same pulsing dot, different meaning                       */
-/* ------------------------------------------------------------------ */
-
-const contrastBadge: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 7,
-  padding: "5px 11px",
-  borderRadius: 99,
-  fontSize: 12,
-  fontWeight: 500,
-};
-
-function FakeOnlineBadge() {
-  return (
-    <span style={{ ...contrastBadge, background: "#ecfdf5", color: "#047857" }}>
-      <PulseDot color="#10b981" size={6} />
-      Online
-    </span>
-  );
-}
-
-function RealSyncBadge() {
-  return (
-    <span style={{ ...contrastBadge, background: "#fffbeb", color: "#92400e" }}>
-      <PulseDot color="#f59e0b" size={6} />
-      Syncing 3 of 12 files
-    </span>
-  );
-}
-
-export function TelemetryContrast() {
-  return (
-    <div className="contrast">
-      <div className="contrast-copy">
-        <h3>Same pulsing dot. Only one is real.</h3>
-        <p>Static rules flag both or neither. design-sdk reads the context.</p>
-      </div>
-      <div className="contrast-cases">
-        <div className="contrast-case">
-          <FakeOnlineBadge />
-          <span className="verdict is-flagged">fake_telemetry 0.98</span>
-        </div>
-        <div className="contrast-case">
-          <RealSyncBadge />
-          <span className="verdict is-clean">Passes 0.04</span>
-        </div>
-      </div>
-    </div>
-  );
-}

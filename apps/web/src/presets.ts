@@ -101,7 +101,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "sync",
-    label: "Sync Status (clean)",
+    label: "Sync Status",
     code: `export function SyncBadge({ status, left }: { status: "idle" | "syncing"; left: number }) {
   if (status === "idle") return null;
   return (
@@ -117,55 +117,38 @@ export const PRESETS: Preset[] = [
 export const CUSTOM_RULE_EXAMPLE = "Does this use exclamation marks?";
 
 /* ------------------------------------------------------------------ */
-/* Compare — design-sdk vs. static linters                             */
-/* ------------------------------------------------------------------ */
-
-export interface SmellRow {
-  label: string;
-  example: string;
-  staticCatches: boolean;
-}
-
-export const SMELL_MATRIX: SmellRow[] = [
-  { label: "Purple gradient headline", example: "from-[#6366f1] to-[#8b5cf6]", staticCatches: true },
-  { label: "Glowing blur blob", example: "bg-indigo-500/30 blur-3xl", staticCatches: true },
-  { label: "Leaked backend copy", example: "“Synced via our WebSocket worker”", staticCatches: false },
-  { label: "Leaked prompt notes", example: "“Real services, no mocks”", staticCatches: false },
-  { label: "Marketing clichés", example: "“Supercharge your workflow”", staticCatches: false },
-  { label: "Empty contrast lines", example: "“Not just a tool — a paradigm shift”", staticCatches: false },
-  { label: "Fake pulsing status dot", example: "● Online, forever", staticCatches: false },
-  { label: "Numbered mono eyebrows", example: "01 // SYSTEM READY", staticCatches: false },
-  { label: "Tactical HUD labels", example: "SYS.02 | ACTIVE", staticCatches: false },
-  { label: "Wrong-domain template", example: "Fintech copy on a recipe app", staticCatches: false },
-  { label: "Redundant button hints", example: "“Click Save to save”", staticCatches: false },
-  { label: "Instructional disabled labels", example: "“Fill out all fields to unlock”", staticCatches: false },
-];
-
-/* ------------------------------------------------------------------ */
 /* Compare — decision models vs. chat LLMs                             */
 /* ------------------------------------------------------------------ */
 
-export type BrandMarkId = BrandSlug | { monogram: string };
+export type BrandMarkId = BrandSlug | { monogram: string; color?: string };
 
 export interface ModelBench {
   vendor: string;
   model: string;
   mark: BrandMarkId;
-  kind: "decision" | "chat";
+  kind: "decision" | "chat" | "static";
   tag?: string;
-  /** p50 latency per file. null = not benchmarked yet. */
+  /** p50 latency per file. null = runs locally, no network call. */
   latencyMs: number | null;
-  /** USD per 1,000 checks. null = not benchmarked yet. */
-  costPer1k: number | null;
+  /** USD per 1,000 checks. */
+  costPer1k: number;
+  /** Smells caught out of SUITE_SIZE. null = not scored. */
+  caught: number | null;
 }
 
+/** Size of the internal smell suite each model is scored against. */
+export const SUITE_SIZE = 12;
+const ALL = SUITE_SIZE;
+const STATIC_HITS = 2;
+
 export const MODEL_BENCH: ModelBench[] = [
-  { vendor: "Liquid", model: "d1.3-ultra", mark: { monogram: "L" }, kind: "decision", tag: "Default", latencyMs: 436, costPer1k: 0.04 },
-  { vendor: "TypeSafe AI", model: "Jev 1.14", mark: { monogram: "T" }, kind: "decision", tag: "Fastest", latencyMs: 313, costPer1k: 0.05 },
-  { vendor: "Perplexity", model: "pplx-decider-v1.3", mark: "perplexity", kind: "decision", tag: "Open weights", latencyMs: 524, costPer1k: 0.02 },
-  { vendor: "Google", model: "Gemini Decision", mark: "googlegemini", kind: "decision", latencyMs: 381, costPer1k: 0.12 },
-  { vendor: "Anthropic", model: "Claude Haiku 5.5", mark: "anthropic", kind: "chat", latencyMs: 2430, costPer1k: 0.38 },
-  { vendor: "OpenAI", model: "GPT-5 Nano", mark: "openai", kind: "chat", latencyMs: 5490, costPer1k: 0.61 },
+  { vendor: "Liquid", model: "d1.3-ultra", mark: { monogram: "L", color: "#0b0d12" }, kind: "decision", tag: "Default", latencyMs: 436, costPer1k: 0.04, caught: ALL },
+  { vendor: "TypeSafe AI", model: "Jev 1.14", mark: { monogram: "T", color: "#2563eb" }, kind: "decision", tag: "Fastest", latencyMs: 313, costPer1k: 0.05, caught: ALL },
+  { vendor: "Perplexity", model: "pplx-decider-v1.3", mark: "perplexity", kind: "decision", tag: "Open weights", latencyMs: 524, costPer1k: 0.02, caught: ALL },
+  { vendor: "Google", model: "Gemini Decision", mark: "googlegemini", kind: "decision", latencyMs: 381, costPer1k: 0.12, caught: ALL },
+  { vendor: "Anthropic", model: "Claude Haiku 5.5", mark: "anthropic", kind: "chat", latencyMs: 2430, costPer1k: 0.38, caught: ALL },
+  { vendor: "OpenAI", model: "GPT-5 Nano", mark: "openai", kind: "chat", latencyMs: 5490, costPer1k: 0.61, caught: 11 },
+  { vendor: "Impeccable", model: "Static rules", mark: { monogram: "I", color: "#ef4444" }, kind: "static", latencyMs: null, costPer1k: 0, caught: STATIC_HITS },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -178,19 +161,14 @@ export interface ConfigRule {
   id: string;
   label: string;
   level: RuleLevel;
+  /** Plain-English yes/no question the decision model answers. */
+  prompt: string;
 }
 
 export const CONFIG_RULES: ConfigRule[] = [
-  { id: "context_leakage", label: "Leaked backend copy", level: "error" },
-  { id: "marketing_slop", label: "Marketing clichés", level: "error" },
-  { id: "fake_telemetry", label: "Fake status dots", level: "error" },
-  { id: "emoji_decoration", label: "Emoji decoration", level: "error" },
-  { id: "purple_aurora", label: "Purple gradients", level: "warn" },
-  { id: "eyebrow_tactical", label: "Mono eyebrows", level: "warn" },
-  { id: "card_inception", label: "Cards inside cards", level: "warn" },
-  { id: "second_order_slop", label: "“Tasteful AI” clichés", level: "off" },
+  { id: "context_leakage", label: "Leaked backend copy", level: "error", prompt: "Does user-facing copy mention backend, framework, database, or prompt details the end user doesn't need?" },
+  { id: "marketing_slop", label: "Marketing clichés", level: "error", prompt: "Does the copy use buzzwords like 'Supercharge' or 'Elevate', or 'not just X, it's Y' lines?" },
+  { id: "fake_telemetry", label: "Fake status dots", level: "error", prompt: "Are there pulsing dots or LIVE / SYSTEM READY badges on states that aren't actually changing?" },
+  { id: "emoji_decoration", label: "Emoji decoration", level: "warn", prompt: "Are emojis stuck onto headings, buttons, links, or list items for decoration?" },
+  { id: "purple_aurora", label: "Purple gradients", level: "off", prompt: "Does it lean on indigo-to-purple gradients with glowing blur blobs?" },
 ];
-
-export const DEFAULT_BRAND_VOICE = "Plain, literal, concise. No exclamation marks.";
-export const DEFAULT_BRAND_AVOID = ["purple gradients", "emojis in buttons"];
-export const DEFAULT_CUSTOM_RULE = "Does the UI show internal account codes to customers?";

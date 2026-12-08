@@ -14,7 +14,7 @@ export function BrandMark({
     return (
       <span
         className="monogram"
-        style={{ width: size + 4, height: size + 4, fontSize: size * 0.62 }}
+        style={{ width: size, height: size, fontSize: size * 0.6, background: mark.color }}
         role="img"
         aria-label={label}
       >
@@ -24,14 +24,7 @@ export function BrandMark({
   }
 
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      role="img"
-      aria-label={label}
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" role="img" aria-label={label}>
       <path d={BRAND_PATHS[mark]} />
     </svg>
   );

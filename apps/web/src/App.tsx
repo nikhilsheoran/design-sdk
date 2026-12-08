@@ -1,120 +1,59 @@
-import { motion } from "motion/react";
+import { useState } from "react";
 import { Check } from "@phosphor-icons/react";
-import { BeforeAfter } from "./components/BeforeAfter";
 import { BrandMark } from "./components/BrandMark";
-import { CopyCommand, INSTALL_CMD, useCopy } from "./components/CopyCommand";
-import { Compare } from "./sections/Compare";
-import { ConfigBuilder } from "./sections/ConfigBuilder";
+import { Slider } from "./components/Slider";
+import { useCopy } from "./components/useCopy";
+import { Bench } from "./sections/Bench";
 import { Playground } from "./sections/Playground";
+import { Rules } from "./sections/Rules";
 import type { BrandSlug } from "./brandPaths";
 
 const REPO_URL = "https://github.com/nikhilsheoran/design-sdk";
+const X_URL = "https://x.com/nikhilsheoran";
+const INSTALL = "npx designsdk init";
+const AGENT_PROMPT = `Install design-sdk in this repo (${REPO_URL}): run ${INSTALL}, wire the hooks, and tune design.config.json for this project.`;
 
-const NAV_LINKS = [
-  { href: "#demo", label: "Demo" },
-  { href: "#compare", label: "Compare" },
-  { href: "#config", label: "Config" },
-];
-
-const WORKS_WITH: { slug: BrandSlug; name: string }[] = [
-  { slug: "claude", name: "Claude Code" },
+const TOOLS: { slug: BrandSlug; name: string }[] = [
+  { slug: "claude", name: "Claude" },
   { slug: "cursor", name: "Cursor" },
-  { slug: "openai", name: "OpenAI Codex" },
+  { slug: "openai", name: "OpenAI" },
   { slug: "vercel", name: "Vercel" },
   { slug: "github", name: "GitHub" },
-  { slug: "typescript", name: "TypeScript SDK" },
+  { slug: "typescript", name: "TypeScript" },
 ];
 
-function Logo() {
+function CopyPromptButton({ label }: { label: string }) {
+  const { copied, copy } = useCopy(AGENT_PROMPT);
   return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-      <rect width="22" height="22" rx="6" fill="#111110" />
-      <path d="M11 0h5a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6h-5z" fill="#3074fe" />
-      <rect x="10.25" y="4" width="1.5" height="14" rx=".75" fill="#fff" />
-    </svg>
+    <button type="button" className="btn" onClick={copy} title={AGENT_PROMPT}>
+      {copied && <Check size={12} weight="bold" />}
+      {copied ? "Copied" : label}
+    </button>
   );
 }
 
-function Nav() {
-  const { copied, copy } = useCopy(INSTALL_CMD);
+function InstallLink() {
+  const { copied, copy } = useCopy(INSTALL);
   return (
-    <header className="nav">
-      <div className="container nav-inner">
-        <a href="#top" className="brand">
-          <Logo />
-          <span>design-sdk</span>
-        </a>
-
-        <nav className="nav-links" aria-label="Sections">
-          {NAV_LINKS.map((l) => (
-            <a key={l.href} href={l.href}>
-              {l.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="nav-right">
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="icon-btn" aria-label="GitHub">
-            <BrandMark mark="github" label="GitHub" size={18} />
-          </a>
-          <motion.button
-            type="button"
-            className="btn-primary btn-sm"
-            onClick={copy}
-            whileTap={{ scale: 0.96 }}
-            title={`Copy ${INSTALL_CMD}`}
-          >
-            {copied && <Check size={13} weight="bold" />}
-            <span>{copied ? "Copied" : "Install"}</span>
-          </motion.button>
-        </div>
-      </div>
-    </header>
+    <button type="button" className="quiet mono" onClick={copy}>
+      {copied ? "Copied" : INSTALL}
+    </button>
   );
 }
 
-function Hero() {
+function TryIt() {
+  const [tab, setTab] = useState<"check" | "rules">("check");
   return (
-    <section id="top" className="hero">
-      <div className="container">
-        <motion.div
-          className="hero-copy"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <h1>Stop coding agents from shipping AI slop.</h1>
-          <p className="lede">
-            Catches UI smells on every agent edit in about 400ms, even files written from shell or Python.
-          </p>
-          <div className="hero-actions">
-            <CopyCommand />
-            <a href={REPO_URL} target="_blank" rel="noreferrer" className="btn-secondary">
-              <BrandMark mark="github" label="GitHub" size={15} />
-              <span>View source</span>
-            </a>
-          </div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <BeforeAfter />
-        </motion.div>
-
-        <div className="works-with">
-          <span className="muted-sm">Works with</span>
-          <ul>
-            {WORKS_WITH.map((b) => (
-              <li key={b.slug} className="works-icon" data-tip={b.name}>
-                <BrandMark mark={b.slug} label={b.name} size={19} />
-              </li>
-            ))}
-          </ul>
-        </div>
+    <section className="panel">
+      <div className="panel-head tabs" role="tablist">
+        <button type="button" role="tab" className="tab" aria-selected={tab === "check"} onClick={() => setTab("check")}>
+          Live check
+        </button>
+        <button type="button" role="tab" className="tab" aria-selected={tab === "rules"} onClick={() => setTab("rules")}>
+          Rules are just prompts
+        </button>
       </div>
+      {tab === "check" ? <Playground /> : <Rules />}
     </section>
   );
 }
@@ -122,23 +61,57 @@ function Hero() {
 export function App() {
   return (
     <>
-      <Nav />
-      <main>
-        <Hero />
-        <div className="container">
-          <Playground />
-          <Compare />
-          <ConfigBuilder />
+      <header className="top">
+        <div className="wrap top-inner">
+          <a href="/" className="brand">design-sdk</a>
+          <div className="row">
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="icon" aria-label="GitHub">
+              <BrandMark mark="github" label="GitHub" size={18} />
+            </a>
+            <CopyPromptButton label="Copy prompt" />
+          </div>
         </div>
+      </header>
+
+      <main className="wrap">
+        <section className="hero">
+          <div>
+            <h1>Catch AI UI slop in 400ms.</h1>
+            <p className="lede">Runs on every agent edit, including shell and Python scripts.</p>
+            <div className="row">
+              <CopyPromptButton label="Copy prompt for agent" />
+              <InstallLink />
+            </div>
+            <ul className="tools">
+              {TOOLS.map((t) => (
+                <li key={t.slug} title={t.name}>
+                  <BrandMark mark={t.slug} label={t.name} size={16} />
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Slider />
+        </section>
+
+        <TryIt />
+
+        <section>
+          <Bench />
+          <p className="muted small note">
+            Free hosted tier (150/day, zero storage). Set <code>AI_GATEWAY_API_KEY</code> to go direct, or{" "}
+            <code>--static-only</code> offline.
+          </p>
+        </section>
       </main>
-      <footer className="footer">
-        <div className="container footer-inner">
-          <span>design-sdk · MIT</span>
-          <a href={REPO_URL} target="_blank" rel="noreferrer">
-            <BrandMark mark="github" label="GitHub" size={15} />
-            <span>GitHub</span>
-          </a>
-        </div>
+
+      <footer className="wrap foot">
+        <a href={X_URL} target="_blank" rel="noreferrer">
+          Made by <BrandMark mark="x" label="X" size={11} /> @nikhilsheoran
+        </a>
+        <span>·</span>
+        <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
+        <span>·</span>
+        <span>MIT</span>
       </footer>
     </>
   );
