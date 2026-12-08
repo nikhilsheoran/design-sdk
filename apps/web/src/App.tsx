@@ -1,8 +1,12 @@
-import { useState } from "react";
-import { Check } from "@phosphor-icons/react";
+import { Fragment, useState } from "react";
+import type { ReactNode } from "react";
+import { Check, Copy } from "@phosphor-icons/react";
 import { BrandMark } from "./components/BrandMark";
+import { Segmented } from "./components/Segmented";
 import { Slider } from "./components/Slider";
+import { Tile } from "./components/Tile";
 import { useCopy } from "./components/useCopy";
+import { HERO_SCENARIOS } from "./DemoFixtures";
 import { Bench } from "./sections/Bench";
 import { Playground } from "./sections/Playground";
 import { Rules } from "./sections/Rules";
@@ -13,98 +17,165 @@ const X_URL = "https://x.com/nikhilsheoran";
 const INSTALL = "npx designsdk init";
 const AGENT_PROMPT = `Install design-sdk in this repo (${REPO_URL}): run ${INSTALL}, wire the hooks, and tune design.config.json for this project.`;
 
-const TOOLS: { slug: BrandSlug; name: string }[] = [
-  { slug: "claude", name: "Claude" },
-  { slug: "cursor", name: "Cursor" },
-  { slug: "openai", name: "OpenAI" },
-  { slug: "vercel", name: "Vercel" },
-  { slug: "github", name: "GitHub" },
-  { slug: "typescript", name: "TypeScript" },
+const TOOLS: { slug: BrandSlug; name: string; color: string }[] = [
+  { slug: "claude", name: "Claude Code", color: "#d97757" },
+  { slug: "cursor", name: "Cursor", color: "#111110" },
+  { slug: "openai", name: "Codex", color: "#111110" },
+  { slug: "vercel", name: "Vercel", color: "#111110" },
+  { slug: "github", name: "GitHub", color: "#111110" },
+  { slug: "typescript", name: "TypeScript", color: "#3178c6" },
 ];
 
-function CopyPromptButton({ label }: { label: string }) {
-  const { copied, copy } = useCopy(AGENT_PROMPT);
+/** Hero keywords that drive the before/after stage. */
+const KEYWORDS = [
+  { label: "leaked copy", scenario: "billing" },
+  { label: "slop heroes", scenario: "hero" },
+  { label: "fake badges", scenario: "status" },
+];
+
+function CopyButton({ text, className, children }: { text: string; className: string; children: ReactNode }) {
+  const { copied, copy } = useCopy(text);
   return (
-    <button type="button" className="btn" onClick={copy} title={AGENT_PROMPT}>
-      {copied && <Check size={12} weight="bold" />}
-      {copied ? "Copied" : label}
+    <button type="button" className={className} onClick={copy} title={text}>
+      {copied ? <Check size={13} weight="bold" /> : <Copy size={13} weight="bold" />}
+      <span>{copied ? "Copied" : children}</span>
     </button>
   );
 }
 
-function InstallLink() {
-  const { copied, copy } = useCopy(INSTALL);
+function Keyword({ label, active, onPick }: { label: string; active: boolean; onPick: () => void }) {
   return (
-    <button type="button" className="quiet mono" onClick={copy}>
-      {copied ? "Copied" : INSTALL}
+    <button
+      type="button"
+      className="kw"
+      aria-pressed={active}
+      onMouseEnter={onPick}
+      onFocus={onPick}
+      onClick={onPick}
+    >
+      {label}
     </button>
   );
 }
 
-function TryIt() {
+function Workbench() {
   const [tab, setTab] = useState<"check" | "rules">("check");
   return (
-    <section className="panel">
-      <div className="panel-head tabs" role="tablist">
-        <button type="button" role="tab" className="tab" aria-selected={tab === "check"} onClick={() => setTab("check")}>
-          Live check
-        </button>
-        <button type="button" role="tab" className="tab" aria-selected={tab === "rules"} onClick={() => setTab("rules")}>
-          Rules are just prompts
-        </button>
+    <div className="bench-stage">
+      <div className="bench-head">
+        <Segmented
+          label="Workbench"
+          options={[
+            { value: "check", label: "Live check" },
+            { value: "rules", label: "Rules are just prompts" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
       </div>
       {tab === "check" ? <Playground /> : <Rules />}
-    </section>
+    </div>
   );
 }
 
 export function App() {
+  const [scenario, setScenario] = useState(0);
+  const activeId = HERO_SCENARIOS[scenario].id;
+
   return (
     <>
+      <div className="sky" aria-hidden />
+
       <header className="top">
         <div className="wrap top-inner">
-          <a href="/" className="brand">design-sdk</a>
-          <div className="row">
-            <a href={REPO_URL} target="_blank" rel="noreferrer" className="icon" aria-label="GitHub">
-              <BrandMark mark="github" label="GitHub" size={18} />
+          <a href="/" className="brand">
+            design-sdk
+          </a>
+          <div className="top-actions">
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="top-link">
+              GitHub
             </a>
-            <CopyPromptButton label="Copy prompt" />
+            <CopyButton text={AGENT_PROMPT} className="btn primary sm">
+              Copy prompt
+            </CopyButton>
           </div>
         </div>
       </header>
 
-      <main className="wrap">
-        <section className="hero">
-          <div>
-            <h1>Catch AI UI slop in 400ms.</h1>
-            <p className="lede">A hook that checks every agent edit. Shell and Python scripts too.</p>
-            <div className="row">
-              <CopyPromptButton label="Copy prompt for agent" />
-              <InstallLink />
+      <main>
+        <section className="wrap hero">
+          <div className="hero-copy">
+            <h1>
+              Catch AI UI slop <span className="mute">in 400ms.</span>
+            </h1>
+            <p className="lede">
+              A hook that checks every agent edit for{" "}
+              {KEYWORDS.map((k, i) => (
+                <Fragment key={k.scenario}>
+                  <span className="kw-wrap">
+                    <Keyword
+                      label={k.label}
+                      active={activeId === k.scenario}
+                      onPick={() => setScenario(HERO_SCENARIOS.findIndex((s) => s.id === k.scenario))}
+                    />
+                    {i === 0 ? "," : i === 1 ? "" : "."}
+                  </span>
+                  {i === 0 ? " " : i === 1 ? " and " : ""}
+                </Fragment>
+              ))}{" "}
+              Shell and Python scripts too.
+            </p>
+            <div className="cta-row">
+              <CopyButton text={AGENT_PROMPT} className="btn primary">
+                Copy prompt for agent
+              </CopyButton>
+              <CopyButton text={INSTALL} className="btn soft mono">
+                {INSTALL}
+              </CopyButton>
             </div>
-            <ul className="tools">
-              {TOOLS.map((t) => (
-                <li key={t.slug} title={t.name}>
-                  <BrandMark mark={t.slug} label={t.name} size={16} />
-                </li>
-              ))}
-            </ul>
+            <div className="works">
+              <ul className="tiles">
+                {TOOLS.map((t) => (
+                  <li key={t.slug}>
+                    <Tile title={t.name} color={t.color}>
+                      <BrandMark mark={t.slug} label={t.name} size={17} />
+                    </Tile>
+                  </li>
+                ))}
+              </ul>
+              <span className="works-note">Hooks into Claude Code, Cursor and Codex.</span>
+            </div>
           </div>
-          <Slider />
+          <Slider active={scenario} onChange={setScenario} />
         </section>
 
-        <TryIt />
+        <section className="wrap block">
+          <div className="block-head">
+            <h2>
+              Try it on your own component. <span className="mute">Or write the rule in plain English.</span>
+            </h2>
+          </div>
+          <Workbench />
+        </section>
 
-        <section>
+        <section className="wrap block">
+          <div className="block-head split-head">
+            <h2>
+              Decision models, not chat models. <span className="mute">Same 12 smells, a fraction of the wait.</span>
+            </h2>
+            <p className="legend">Caught · p50 per file · Cost</p>
+          </div>
           <Bench />
-          <p className="muted small note">
+          <p className="note">
             Free hosted tier: 150 checks a day, nothing stored. Bring your own <code>AI_GATEWAY_API_KEY</code> to go
             direct, or run <code>--static-only</code> offline.
           </p>
         </section>
 
-        <aside className="memo">
-          <h2>Is this life-changing? No.</h2>
+        <section className="wrap memo">
+          <h2>
+            Is this life-changing? <span className="mute">No.</span>
+          </h2>
           <ul>
             <li>You&apos;re still limited by whatever coding model you&apos;re using.</li>
             <li>
@@ -116,17 +187,24 @@ export function App() {
               and borders yourself.
             </li>
           </ul>
-        </aside>
+        </section>
       </main>
 
-      <footer className="wrap foot">
-        <a href={X_URL} target="_blank" rel="noreferrer">
-          Made by <BrandMark mark="x" label="X" size={11} /> @nikhilsheoran
-        </a>
-        <span>·</span>
-        <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
-        <span>·</span>
-        <span>MIT</span>
+      <footer className="foot">
+        <div className="wrap foot-row">
+          <a href={X_URL} target="_blank" rel="noreferrer">
+            Made by <BrandMark mark="x" label="X" size={12} /> @nikhilsheoran
+          </a>
+          <span aria-hidden>·</span>
+          <a href={REPO_URL} target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+          <span aria-hidden>·</span>
+          <span>MIT</span>
+        </div>
+        <div className="foot-mark" aria-hidden>
+          design-sdk
+        </div>
       </footer>
     </>
   );

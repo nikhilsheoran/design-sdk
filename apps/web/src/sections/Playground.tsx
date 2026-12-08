@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Play } from "@phosphor-icons/react";
+import { Segmented } from "../components/Segmented";
 import { CUSTOM_RULE_EXAMPLE, FLAG_THRESHOLD, PLAYGROUND_RULES, PRESETS } from "../presets";
 
 interface LintResponse {
@@ -61,15 +62,15 @@ export function Playground() {
   return (
     <div className="split">
       <div className="col">
-        <div className="tabs">
-          {PRESETS.map((p) => (
-            <button key={p.id} type="button" className="tab" aria-selected={presetId === p.id} onClick={() => pick(p.id)}>
-              {p.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          className="sm"
+          label="Presets"
+          options={PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+          value={presetId}
+          onChange={pick}
+        />
         <textarea
-          className="code"
+          className="well editor"
           value={code}
           onChange={(e) => {
             setCode(e.target.value);
@@ -85,17 +86,17 @@ export function Playground() {
           wrap="off"
           aria-label="Component source"
         />
-        <div className="row">
+        <div className="ask">
           <input
-            className="input"
+            className="ask-input"
             value={customRule}
             onChange={(e) => setCustomRule(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && run()}
             placeholder={`Add a rule: ${CUSTOM_RULE_EXAMPLE}`}
             aria-label="Custom rule"
           />
-          <button type="button" className="btn" onClick={run} disabled={loading || !code.trim()}>
-            <Play size={12} weight="fill" />
+          <button type="button" className="btn primary sm" onClick={run} disabled={loading || !code.trim()}>
+            <Play size={11} weight="fill" />
             {loading ? "Checking" : "Run"}
           </button>
         </div>
@@ -103,11 +104,11 @@ export function Playground() {
 
       <div className="col">
         <div className="meta">
-          <span className="mono">{result ? result.model : "Scores appear here"}</span>
-          <span className="mono">{result ? `${result.latencyMs}ms` : "—"}</span>
+          <span>{result ? result.model : "Scores appear here"}</span>
+          <span>{result ? `${result.latencyMs}ms` : "Cmd + Enter to run"}</span>
         </div>
         <ul className={`bars ${loading ? "is-loading" : ""}`}>
-          {rules.map((r) => {
+          {rules.map((r, i) => {
             const score = result?.scores[r.id] ?? 0;
             const tone = !result ? "" : score >= FLAG_THRESHOLD ? "err" : "ok";
             return (
@@ -116,15 +117,20 @@ export function Playground() {
                   {r.label}
                 </span>
                 <span className="track">
-                  <span className={`fill ${tone}`} style={{ width: `${score * 100}%` }} />
+                  <span
+                    className={`fill ${tone}`}
+                    style={{ width: `${Math.max(score * 100, result ? 3 : 0)}%`, transitionDelay: `${i * 60}ms` }}
+                  />
                 </span>
-                <span className={`mono num ${tone}`}>{result ? score.toFixed(2) : "—"}</span>
+                <span className={`num ${tone}`}>{result ? score.toFixed(2) : "—"}</span>
               </li>
             );
           })}
         </ul>
         {error && <p className="fail">{error}</p>}
-        <p className="muted small">Flags at {FLAG_THRESHOLD.toFixed(2)} or higher.</p>
+        <p className="hint">
+          Flags at <span className="threshold">{FLAG_THRESHOLD.toFixed(2)}</span> or higher. Real model, real request.
+        </p>
       </div>
     </div>
   );

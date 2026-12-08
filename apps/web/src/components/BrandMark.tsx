@@ -12,12 +12,7 @@ export function BrandMark({
 }) {
   if (typeof mark === "object") {
     return (
-      <span
-        className="monogram"
-        style={{ width: size, height: size, fontSize: size * 0.6, background: mark.color }}
-        role="img"
-        aria-label={label}
-      >
+      <span className="monogram" style={{ width: size, height: size, fontSize: size * 0.95 }} role="img" aria-label={label}>
         {mark.monogram}
       </span>
     );
